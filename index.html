@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ケインズ確率公理系 3Dモデル — Keynes Probability Axiom System 3D Model</title>
+<meta name="description" content="Keynes (1921) A Treatise on Probability, Ch. XII axiom system visualized as interactive 3D model. Verification of the Takayabu hypothesis.">
+<meta name="author" content="Kazunari Arai (新井一成)">
+<meta property="og:title" content="Keynes Probability Axiom System — Interactive 3D Model">
+<meta property="og:description" content="Interactive 3D visualization demonstrating the Takayabu hypothesis: 2D diagram contradictions arise from projecting a 3D lattice.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Inter','Noto Sans JP',system-ui,sans-serif; overflow:hidden; background:#0a0a1a; color:#fff; }
+#app { display:flex; flex-direction:column; height:100vh; }
+.header { padding:10px 20px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; flex-shrink:0; z-index:10; }
+.header h1 { font-size:17px; font-weight:700; }
+.header .sub { font-size:11px; opacity:0.5; margin-top:1px; }
+.lang-btn { background:rgba(255,255,255,0.1); border:none; color:#fff; padding:5px 12px; border-radius:4px; font-size:11px; cursor:pointer; font-weight:600; }
+.lang-btn:hover { background:rgba(255,255,255,0.2); }
+.main { display:flex; flex:1; overflow:hidden; }
+.panel { width:280px; padding:14px; overflow-y:auto; flex-shrink:0; border-right:1px solid rgba(255,255,255,0.08); }
+.panel-section { margin-bottom:16px; }
+.panel-label { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px; opacity:0.45; }
+.btn { display:block; width:100%; border:none; border-radius:6px; padding:8px 12px; font-size:12px; font-weight:600; cursor:pointer; text-align:left; margin-bottom:4px; background:rgba(255,255,255,0.06); color:#fff; transition:background 0.15s; }
+.btn:hover { background:rgba(255,255,255,0.12); }
+.btn.active { background:#FF9800; color:#fff; }
+.btn.active-purple { background:#673AB7; color:#fff; }
+.btn.active-red { background:#FF5722; color:#fff; }
+.btn-desc { font-size:10px; opacity:0.7; font-weight:400; margin-top:1px; }
+.stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+.stat-card { background:rgba(255,255,255,0.06); border-radius:8px; padding:8px 10px; }
+.stat-label { font-size:10px; opacity:0.5; margin-bottom:2px; }
+.stat-val { font-size:20px; font-weight:700; }
+.stat-sub { font-size:10px; font-weight:400; margin-left:3px; }
+.canvas-wrap { flex:1; position:relative; }
+#canvas3d { width:100%; height:100%; display:block; cursor:grab; }
+.overlay { position:absolute; border-radius:8px; padding:10px 14px; font-size:11px; line-height:1.6; backdrop-filter:blur(8px); }
+.overlay-info { bottom:12px; left:12px; background:rgba(10,10,26,0.92); max-width:380px; }
+.overlay-hypo { top:12px; right:12px; max-width:260px; background:rgba(255,152,0,0.12); border:1px solid rgba(255,152,0,0.3); }
+.overlay-hint { position:absolute; top:12px; left:12px; font-size:11px; opacity:0.35; }
+/* Progress bar for animation */
+.anim-bar { position:absolute; bottom:0; left:0; height:3px; background:#FF9800; transition:width 0.05s; z-index:5; }
+.hl-box { margin-top:8px; padding:8px; border-radius:6px; background:rgba(255,87,34,0.12); font-size:11px; }
+.hl-title { color:#FF5722; font-weight:600; }
+label.chk { display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer; margin-bottom:6px; }
+.shadow-legend { font-size:10px; margin-top:6px; line-height:1.6; opacity:0.7; }
+.shadow-legend span { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+/* Recording */
+.rec-btn { background:#e53935!important; position:relative; }
+.rec-btn::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:#fff; margin-right:6px; vertical-align:middle; }
+.rec-btn.recording { animation:pulse-rec 1s ease infinite; }
+.rec-btn.recording::before { background:#ff0; }
+@keyframes pulse-rec { 0%,100%{opacity:1;} 50%{opacity:.6;} }
+.rec-overlay { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,.85); border-radius:12px; padding:20px 30px; text-align:center; z-index:20; font-size:14px; }
+.rec-overlay .rec-step { color:#FF9800; font-weight:700; font-size:16px; margin-top:8px; }
+.rec-overlay .rec-timer { font-size:24px; font-weight:700; margin-top:4px; color:#e53935; }
+@media (max-width:768px) { .main{flex-direction:column;} .panel{width:100%;max-height:40vh;border-right:none;border-bottom:1px solid rgba(255,255,255,0.08);} .overlay-hypo{display:none;} .header h1{font-size:14px;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div>
+      <h1 id="headerTitle">ケインズ確率公理系 3Dモデル</h1>
+      <div class="sub" id="headerSub">Keynes (1921) <em>A Treatise on Probability</em>, Ch. XII — 高藪仮説の検証</div>
+    </div>
+    <button class="lang-btn" onclick="toggleLang()">EN / 日本語</button>
+  </div>
+  <div class="main">
+    <div class="panel" id="panel"></div>
+    <div class="canvas-wrap">
+      <canvas id="canvas3d"></canvas>
+      <div class="overlay-hint" id="hint">ドラッグで回転 / スクロールでズーム</div>
+      <div class="overlay overlay-hypo" id="hypoBox"></div>
+      <div class="overlay overlay-info" id="infoBox"></div>
+      <div class="anim-bar" id="animBar" style="width:0%"></div>
+      <div class="rec-overlay" id="recOverlay" style="display:none">
+        <div>Recording...</div>
+        <div class="rec-step" id="recStep"></div>
+        <div class="rec-timer" id="recTimer">00:00</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================================================
+// i18n
+// ============================================================
+let lang = (navigator.language||'ja').startsWith('en') ? 'en' : 'ja';
+const i18n = {
+  ja: {
+    title:'ケインズ確率公理系 3Dモデル',
+    subtitle:'Keynes (1921) A Treatise on Probability, Ch. XII — 高藪仮説の検証',
+    hint:'ドラッグで回転 / スクロールでズーム',
+    hypo:'<strong style="color:#FF9800">高藪仮説</strong><br>図1（線形）と図2（半順序）の「矛盾」は、<strong>立体構造を平面に射影</strong>した結果。<br>ボタンで射影アニメーションを確認。',
+    viewLabel:'視点（射影アニメーション付き）',
+    keynes3d:'ケインズ 3D（原型）', keynes3dDesc:'立体公理モデル＋壁面に2Dの影',
+    laplace:'→ 図1へ射影', laplaceDesc:'線形順序束（つぶれていく）',
+    hasse:'→ 図2へ射影', hasseDesc:'半順序 Hasse図（つぶれていく）',
+    kyburg:'→ 図3へ射影', kyburgDesc:'Kyburg区間表現（つぶれていく）',
+    modelLabel:'確率モデル',
+    keynesimp:'ケインズ（不精密）', keynesimpDesc:'区間値確率 — 半順序',
+    laplacep:'ラプラス（精密）', laplacepDesc:'点値確率 — 全順序',
+    dispLabel:'表示設定',
+    edgeChk:'比較関係エッジ', rotateChk:'自動回転',
+    shadowChk:'壁面に2D射影（影）を表示',
+    projLineChk:'射影線を表示',
+    incompLabel:'比較不能ペア', randomBtn:'ランダム表示',
+    propCount:'命題数', comparable:'比較可能', incomparable:'比較不能',
+    intervalOverlap:'→ 区間が重なるため比較不能',
+    shadowLegend:'<span style="background:#ff4444"></span>床面 = 図3相当（P_lower × P_upper）<br><span style="background:#4444ff"></span>壁面 = 図1相当（P_mid 方向）',
+    info_keynes3d:'<strong>ケインズ 3D（原型）</strong><br>X: P_lower / Z: P_upper / Y: W(p)<br><span style="color:#2196F3">━</span> 青い曲線 = ラプラス部分空間<br><span style="color:#ff444488">●</span> 床の影 = 図3射影 / <span style="color:#4444ff88">●</span> 壁の影 = 図1射影<br>💡 各ボタンで<strong>アニメーション</strong>しながら2Dにつぶれます',
+    info_laplace:'<strong>図1: ラプラス射影（完了）</strong><br>3D構造が1本の直線につぶれた。<br>全確率が比較可能 → <strong>全順序</strong><br>↑ ケインズの区間構造が<strong>消失</strong>した状態',
+    info_hasse:'<strong>図2: Hasse図射影（完了）</strong><br>中心からの距離 = 区間幅（不精密度）<br>高さ = 確率値<br>分岐 = <span style="color:#FF5722">比較不能</span>ペア',
+    info_kyburg:'<strong>図3: Kyburg射影（完了）</strong><br>X: P_lower / Y: 区間幅<br>重なり合う区間 → 比較不能性の可視化',
+    refLabel:'参考文献',
+    animating:'射影アニメーション中...',
+    recLabel:'動画書き出し',
+    recBtn:'デモ録画開始',
+    recBtnStop:'録画停止',
+    recRecording:'録画中...',
+    recStep1:'3D回転',
+    recStep2:'→ 図1（ラプラス）へ射影',
+    recStep3:'→ 3Dに復元',
+    recStep4:'→ 図2（Hasse）へ射影',
+    recStep5:'→ 3Dに復元',
+    recStep6:'→ 図3（Kyburg）へ射影',
+    recStep7:'→ 3Dに復元・完了',
+  },
+  en: {
+    title:'Keynes Probability Axiom System — 3D Model',
+    subtitle:'Keynes (1921) A Treatise on Probability, Ch. XII — Takayabu Hypothesis',
+    hint:'Drag to rotate / Scroll to zoom',
+    hypo:'<strong style="color:#FF9800">Takayabu Hypothesis</strong><br>The "contradiction" between Fig.1 and Fig.2 arises from <strong>projecting a 3D structure onto 2D</strong>.<br>Click buttons to see animated projections.',
+    viewLabel:'View (Animated Projections)',
+    keynes3d:'Keynes 3D (Original)', keynes3dDesc:'3D axiom model + 2D shadows on walls',
+    laplace:'→ Project to Fig.1', laplaceDesc:'Linear order (watch it collapse)',
+    hasse:'→ Project to Fig.2', hasseDesc:'Hasse semi-lattice (watch it collapse)',
+    kyburg:'→ Project to Fig.3', kyburgDesc:'Kyburg intervals (watch it collapse)',
+    modelLabel:'Probability Model',
+    keynesimp:'Keynes (Imprecise)', keynesimpDesc:'Interval-valued — partial order',
+    laplacep:'Laplace (Precise)', laplacepDesc:'Point-valued — total order',
+    dispLabel:'Display Settings',
+    edgeChk:'Comparison edges', rotateChk:'Auto-rotate',
+    shadowChk:'Show 2D shadows on walls',
+    projLineChk:'Show projection lines',
+    incompLabel:'Incomparable Pairs', randomBtn:'Random highlight',
+    propCount:'Props', comparable:'Comparable', incomparable:'Incomp.',
+    intervalOverlap:'→ Intervals overlap: incomparable',
+    shadowLegend:'<span style="background:#ff4444"></span>Floor = Fig.3 (P_lower × P_upper)<br><span style="background:#4444ff"></span>Wall = Fig.1 (P_mid direction)',
+    info_keynes3d:'<strong>Keynes 3D (Original)</strong><br>X: P_lower / Z: P_upper / Y: W(p)<br><span style="color:#2196F3">━</span> Blue curve = Laplace subspace<br><span style="color:#ff444488">●</span> Floor shadows = Fig.3 / <span style="color:#4444ff88">●</span> Wall shadows = Fig.1<br>💡 Click buttons to <strong>animate</strong> projection to 2D',
+    info_laplace:'<strong>Fig.1: Laplace Projection (Done)</strong><br>3D structure collapsed to a single line.<br>All probs comparable → <strong>total order</strong><br>↑ Keynes\'s interval structure has <strong>vanished</strong>',
+    info_hasse:'<strong>Fig.2: Hasse Diagram (Done)</strong><br>Distance from center = interval width<br>Height = probability value<br>Branching = <span style="color:#FF5722">incomparable</span> pairs',
+    info_kyburg:'<strong>Fig.3: Kyburg Projection (Done)</strong><br>X: P_lower / Y: interval width<br>Overlapping intervals → incomparability',
+    refLabel:'References',
+    animating:'Projecting...',
+    recLabel:'Video Export',
+    recBtn:'Record Demo',
+    recBtnStop:'Stop Recording',
+    recRecording:'Recording...',
+    recStep1:'3D rotation',
+    recStep2:'→ Projecting to Fig.1 (Laplace)',
+    recStep3:'→ Restoring 3D',
+    recStep4:'→ Projecting to Fig.2 (Hasse)',
+    recStep5:'→ Restoring 3D',
+    recStep6:'→ Projecting to Fig.3 (Kyburg)',
+    recStep7:'→ Restoring 3D · Done',
+  }
+};
+function T(k){return i18n[lang][k]||k;}
+function toggleLang(){
+  lang=lang==='ja'?'en':'ja';
+  document.getElementById('headerTitle').textContent=T('title');
+  document.getElementById('headerSub').innerHTML=T('subtitle');
+  document.getElementById('hint').textContent=T('hint');
+  document.getElementById('hypoBox').innerHTML=T('hypo');
+  renderUI(); updateInfoBox();
+}
+
+// ============================================================
+// Math
+// ============================================================
+const N=4, KW=[[.15,.35],[.10,.30],[.20,.40],[.10,.25]];
+function H(p){return(p<=0||p>=1)?0:-(p*Math.log2(p)+(1-p)*Math.log2(1-p));}
+function W(p){const h=H(p);return(p+h<1e-15)?0:p/(p+h);}
+function compProb(mask){
+  const uni=(1<<N)-1, hW=[], ahW=[];
+  for(let i=0;i<N;i++){if(uni&(1<<i))hW.push(i);if((mask&(1<<i))&&(uni&(1<<i)))ahW.push(i);}
+  const notA=hW.filter(w=>!ahW.includes(w));
+  const nL=ahW.reduce((s,i)=>s+KW[i][0],0), dH=nL+notA.reduce((s,i)=>s+KW[i][1],0);
+  const nH=ahW.reduce((s,i)=>s+KW[i][1],0), dL=nH+notA.reduce((s,i)=>s+KW[i][0],0);
+  let lo=dH>1e-15?nL/dH:0, hi=dL>1e-15?Math.min(1,nH/dL):1;
+  return{lower:Math.max(0,Math.min(1,lo)), upper:Math.max(lo,Math.min(1,hi))};
+}
+function genProps(precise){
+  const uni=(1<<N)-1, out=[];
+  for(let m=1;m<=uni;m++){
+    let prob;
+    if(precise){const c=[...Array(N)].map((_,i)=>(m&(1<<i))?1:0).reduce((a,b)=>a+b,0);const p=c/N;prob={lower:p,upper:p};}
+    else prob=compProb(m);
+    const mid=(prob.lower+prob.upper)/2, names=[];
+    for(let i=0;i<N;i++)if(m&(1<<i))names.push('w'+i);
+    out.push({mask:m, name:'{'+names.join(',')+'}', lower:prob.lower, upper:prob.upper,
+      mid, width:prob.upper-prob.lower, weight:W(mid), entropy:H(mid)});
+  }
+  return out;
+}
+function isComp(a,b){
+  const e=1e-6;
+  if(Math.abs(a.lower-b.lower)<e&&Math.abs(a.upper-b.upper)<e)return true;
+  if(a.upper<=b.lower+e)return true;
+  if(b.upper<=a.lower+e)return true;
+  return false;
+}
+
+// ============================================================
+// Positions for each view mode
+// ============================================================
+const S=1.8;
+function pos3D(p){return[(p.lower-.5)*S*2,(p.weight-.4)*S*2.5,(p.upper-.5)*S*2];}
+function posLaplace(p){return[(p.mid-.5)*S*3,0,0];}
+function posHasse(p){
+  const ang=(p.mask*2.399)%(2*Math.PI);
+  return[Math.cos(ang)*p.width*4*S,(p.mid-.5)*S*3,Math.sin(ang)*p.width*4*S];
+}
+function posKyburg(p){return[(p.lower-.5)*S*2.5,(p.width)*S*3-.5,0];}
+
+function getPosForView(p,view){
+  if(view==='keynes3d')return pos3D(p);
+  if(view==='laplace')return posLaplace(p);
+  if(view==='hasse')return posHasse(p);
+  if(view==='kyburg')return posKyburg(p);
+  return[0,0,0];
+}
+
+// Shadow projections from 3D
+function shadowFloor(p){return[(p.lower-.5)*S*2, -1.3, (p.upper-.5)*S*2];} // XZ plane (= ~Kyburg)
+function shadowWall(p){return[-2.2, (p.weight-.4)*S*2.5, (p.mid-.5)*S*2];}  // YZ plane (= ~Laplace direction)
+
+// ============================================================
+// State
+// ============================================================
+let viewMode='keynes3d', modelType='keynes';
+let showEdges=true, showShadows=true, showProjLines=true;
+let props=genProps(false), highlightPair=null, autoRotate=true;
+let rotX=-.4, rotY=.6, zoom=5.5;
+let mouseDown=false, lastMX=0, lastMY=0;
+
+// Animation
+let animating=false, animProgress=0, animFrom='keynes3d', animTo='keynes3d';
+const ANIM_DURATION=1500; // ms
+let animStartTime=0;
+// Store current interpolated positions for each node
+let currentPositions=[];
+let targetPositions=[];
+let startPositions=[];
+
+function getIncompPairs(){
+  const pairs=[];
+  for(let i=0;i<props.length;i++)for(let j=i+1;j<props.length;j++)
+    if(!isComp(props[i],props[j]))pairs.push([i,j]);
+  return pairs;
+}
+
+function initPositions(){
+  currentPositions=props.map(p=>getPosForView(p,viewMode));
+  targetPositions=[...currentPositions];
+  startPositions=[...currentPositions];
+}
+
+// ============================================================
+// Three.js Setup
+// ============================================================
+const canvas=document.getElementById('canvas3d');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#0a0a1a');
+const camera=new THREE.PerspectiveCamera(50,1,.1,100);
+scene.add(new THREE.AmbientLight(0xffffff,.6));
+const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(5,5,5);scene.add(dl);
+const pl=new THREE.PointLight(0x4488ff,.4);pl.position.set(-3,3,-3);scene.add(pl);
+
+function resize(){
+  const w=canvas.parentElement.clientWidth,h=canvas.parentElement.clientHeight;
+  renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize); resize();
+
+// Mouse/Touch
+canvas.addEventListener('mousedown',e=>{mouseDown=true;lastMX=e.clientX;lastMY=e.clientY;autoRotate=false;});
+window.addEventListener('mouseup',()=>mouseDown=false);
+canvas.addEventListener('mousemove',e=>{
+  if(!mouseDown)return;
+  rotY+=(e.clientX-lastMX)*.005; rotX+=(e.clientY-lastMY)*.005;
+  rotX=Math.max(-Math.PI/2,Math.min(Math.PI/2,rotX));
+  lastMX=e.clientX;lastMY=e.clientY;
+});
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(2,Math.min(12,zoom+e.deltaY*.004));},{passive:false});
+canvas.addEventListener('touchstart',e=>{const t=e.touches[0];mouseDown=true;lastMX=t.clientX;lastMY=t.clientY;autoRotate=false;});
+canvas.addEventListener('touchend',()=>mouseDown=false);
+canvas.addEventListener('touchmove',e=>{
+  if(!mouseDown)return;const t=e.touches[0];
+  rotY+=(t.clientX-lastMX)*.005;rotX+=(t.clientY-lastMY)*.005;
+  rotX=Math.max(-Math.PI/2,Math.min(Math.PI/2,rotX));
+  lastMX=t.clientX;lastMY=t.clientY;
+});
+
+// ============================================================
+// Scene Objects (persistent, updated each frame during animation)
+// ============================================================
+const nodeGroup=new THREE.Group();
+const edgeGroup=new THREE.Group();
+const shadowGroup=new THREE.Group();
+const projLineGroup=new THREE.Group();
+const decorGroup=new THREE.Group(); // axes, grid, curves
+scene.add(decorGroup,shadowGroup,projLineGroup,edgeGroup,nodeGroup);
+
+// Pre-create node meshes
+let nodeMeshes=[];
+let shadowFloorMeshes=[];
+let shadowWallMeshes=[];
+let projLineMeshes=[];
+
+function createNodeMeshes(){
+  // Clear old
+  nodeGroup.clear(); shadowGroup.clear(); projLineGroup.clear();
+  nodeMeshes=[]; shadowFloorMeshes=[]; shadowWallMeshes=[]; projLineMeshes=[];
+
+  props.forEach((p,i)=>{
+    // Main node
+    const geo=new THREE.SphereGeometry(.06,16,16);
+    const t=Math.min(1,p.width/.45);
+    const col=new THREE.Color().setHSL(.08+t*.55,.85,.55);
+    const mat=new THREE.MeshPhongMaterial({color:col,shininess:80});
+    const mesh=new THREE.Mesh(geo,mat);
+    nodeGroup.add(mesh);
+    nodeMeshes.push(mesh);
+
+    // Shadow on floor (small flat disc)
+    const sGeo=new THREE.SphereGeometry(.035,8,8);
+    const sMat=new THREE.MeshBasicMaterial({color:0xff4444,transparent:true,opacity:.3});
+    const sMesh=new THREE.Mesh(sGeo,sMat);
+    shadowGroup.add(sMesh);
+    shadowFloorMeshes.push(sMesh);
+
+    // Shadow on wall (small flat disc)
+    const wGeo=new THREE.SphereGeometry(.035,8,8);
+    const wMat=new THREE.MeshBasicMaterial({color:0x4444ff,transparent:true,opacity:.3});
+    const wMesh=new THREE.Mesh(wGeo,wMat);
+    shadowGroup.add(wMesh);
+    shadowWallMeshes.push(wMesh);
+
+    // Projection line (from node to floor shadow)
+    const lGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+    const lMat=new THREE.LineBasicMaterial({color:0xff4444,transparent:true,opacity:.1});
+    const line=new THREE.Line(lGeo,lMat);
+    projLineGroup.add(line);
+    projLineMeshes.push(line);
+  });
+}
+
+function buildDecorations(){
+  decorGroup.clear();
+
+  // Axes
+  const aLen=2.2, aCols=[0xff4444,0x44ff44,0x4444ff];
+  const axisLabels=['P_lower','W(p)','P_upper'];
+  for(let i=0;i<3;i++){
+    const end=new THREE.Vector3();
+    if(i===0)end.x=aLen; if(i===1)end.y=aLen; if(i===2)end.z=aLen;
+    const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),end]);
+    decorGroup.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:aCols[i]})));
+  }
+
+  // Floor grid (XZ plane at y=-1.3)
+  const gMesh=new THREE.Mesh(
+    new THREE.PlaneGeometry(5,5,12,12),
+    new THREE.MeshBasicMaterial({color:0x1a1a3a,wireframe:true,transparent:true,opacity:.1})
+  );
+  gMesh.rotation.x=-Math.PI/2; gMesh.position.y=-1.3;
+  decorGroup.add(gMesh);
+
+  // Back wall (YZ plane at x=-2.2)
+  const wMesh=new THREE.Mesh(
+    new THREE.PlaneGeometry(5,5,12,12),
+    new THREE.MeshBasicMaterial({color:0x1a1a3a,wireframe:true,transparent:true,opacity:.06})
+  );
+  wMesh.rotation.y=Math.PI/2; wMesh.position.x=-2.2;
+  decorGroup.add(wMesh);
+
+  // Laplace curve in 3D space (diagonal where lower=upper)
+  const pts=[];
+  for(let t=0;t<=1;t+=.008){
+    const fp={lower:t,upper:t,mid:t,width:0,weight:W(t)};
+    const pos=pos3D(fp); pts.push(new THREE.Vector3(pos[0],pos[1],pos[2]));
+  }
+  decorGroup.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({color:0x2196f3,transparent:true,opacity:.5})
+  ));
+
+  // Laplace curve shadow on floor
+  const floorPts=pts.map(p=>new THREE.Vector3(p.x,-1.3,p.z));
+  decorGroup.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(floorPts),
+    new THREE.LineBasicMaterial({color:0x2196f3,transparent:true,opacity:.15})
+  ));
+
+  // Floor label lines: P_lower axis on floor
+  const floorAxisX=new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-S,-1.3,-S*1.2), new THREE.Vector3(S,-1.3,-S*1.2)
+  ]);
+  decorGroup.add(new THREE.Line(floorAxisX,new THREE.LineBasicMaterial({color:0xff4444,transparent:true,opacity:.2})));
+  const floorAxisZ=new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-S*1.2,-1.3,-S), new THREE.Vector3(-S*1.2,-1.3,S)
+  ]);
+  decorGroup.add(new THREE.Line(floorAxisZ,new THREE.LineBasicMaterial({color:0x4444ff,transparent:true,opacity:.2})));
+}
+
+// ============================================================
+// Update positions each frame
+// ============================================================
+function lerp3(a,b,t){return[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];}
+function easeInOut(t){return t<.5?2*t*t:-1+(4-2*t)*t;}
+
+function updateNodePositions(){
+  const showSh = showShadows && (viewMode==='keynes3d'||animating);
+  const showPL = showProjLines && (viewMode==='keynes3d'||animating);
+  shadowGroup.visible=showSh;
+  projLineGroup.visible=showPL;
+
+  props.forEach((p,i)=>{
+    const pos=currentPositions[i];
+    if(!pos)return;
+
+    // Main node
+    const mesh=nodeMeshes[i];
+    mesh.position.set(pos[0],pos[1],pos[2]);
+
+    // Highlight
+    const isHL=highlightPair&&(highlightPair[0]===i||highlightPair[1]===i);
+    mesh.scale.setScalar(isHL?2:1);
+    mesh.material.emissive.set(isHL?0xffffff:0x000000);
+    mesh.material.emissiveIntensity=isHL?.35:0;
+
+    // Color based on current view
+    if(!animating){
+      if(viewMode==='laplace'){
+        mesh.material.color.set(0x2196f3);
+      } else {
+        const t=Math.min(1,p.width/.45);
+        mesh.material.color.setHSL(.08+t*.55,.85,.55);
+      }
+    }
+
+    // Floor shadow (project current pos to y=-1.3)
+    if(showSh){
+      shadowFloorMeshes[i].position.set(pos[0],-1.3,pos[2]);
+      shadowFloorMeshes[i].visible=true;
+      shadowWallMeshes[i].position.set(-2.2,pos[1],pos[2]);
+      shadowWallMeshes[i].visible=true;
+    }
+
+    // Projection line from node to floor shadow
+    if(showPL){
+      const lineGeo=projLineMeshes[i].geometry;
+      const positions=lineGeo.attributes.position;
+      positions.setXYZ(0, pos[0],pos[1],pos[2]);
+      positions.setXYZ(1, pos[0],-1.3,pos[2]);
+      positions.needsUpdate=true;
+    }
+  });
+}
+
+function rebuildEdges(){
+  edgeGroup.clear();
+  if(!showEdges)return;
+  for(let i=0;i<props.length;i++)for(let j=i+1;j<props.length;j++){
+    const comp=isComp(props[i],props[j]);
+    if(!comp&&viewMode==='laplace'&&!animating)continue;
+    const pA=currentPositions[i],pB=currentPositions[j];
+    if(!pA||!pB)continue;
+    const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...pA),new THREE.Vector3(...pB)]);
+    let col=comp?0x4caf50:0xff5722, op=comp?.12:.06;
+    if(highlightPair&&((highlightPair[0]===i&&highlightPair[1]===j)||(highlightPair[0]===j&&highlightPair[1]===i)))op=.9;
+    edgeGroup.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op})));
+  }
+}
+
+// ============================================================
+// Animation Loop
+// ============================================================
+function animate(){
+  requestAnimationFrame(animate);
+
+  // Handle view transition animation
+  if(animating){
+    const elapsed=performance.now()-animStartTime;
+    animProgress=Math.min(1,elapsed/ANIM_DURATION);
+    const t=easeInOut(animProgress);
+
+    // Interpolate all positions
+    for(let i=0;i<props.length;i++){
+      currentPositions[i]=lerp3(startPositions[i],targetPositions[i],t);
+    }
+
+    // Update progress bar
+    document.getElementById('animBar').style.width=(animProgress*100)+'%';
+
+    // Rebuild edges during animation (they need to follow nodes)
+    rebuildEdges();
+
+    if(animProgress>=1){
+      animating=false;
+      viewMode=animTo;
+      document.getElementById('animBar').style.width='0%';
+      renderUI();
+    }
+  }
+
+  updateNodePositions();
+
+  if(autoRotate&&!animating)rotY+=.002;
+  camera.position.x=zoom*Math.sin(rotY)*Math.cos(rotX);
+  camera.position.y=zoom*Math.sin(rotX);
+  camera.position.z=zoom*Math.cos(rotY)*Math.cos(rotX);
+  camera.lookAt(0,0,0);
+  renderer.render(scene,camera);
+}
+
+// ============================================================
+// View Switching with Animation
+// ============================================================
+function animateToView(newView){
+  if(animating)return;
+  if(newView===viewMode){
+    // If already in this view, return to 3D
+    if(newView==='keynes3d')return;
+    newView='keynes3d';
+  }
+
+  animFrom=viewMode;
+  animTo=newView;
+
+  // Capture start positions
+  startPositions=currentPositions.map(p=>[...p]);
+
+  // Compute target positions
+  targetPositions=props.map(p=>getPosForView(p,newView));
+
+  animating=true;
+  animProgress=0;
+  animStartTime=performance.now();
+
+  // During animation, show decorations appropriate for the target
+  renderUI();
+  updateInfoBox();
+}
+
+// ============================================================
+// UI
+// ============================================================
+function renderUI(){
+  const ip=getIncompPairs();
+  let compCnt=0,incompCnt=0;
+  for(let i=0;i<props.length;i++)for(let j=i+1;j<props.length;j++){if(isComp(props[i],props[j]))compCnt++;else incompCnt++;}
+  const total=compCnt+incompCnt;
+
+  let hlHTML='';
+  if(modelType==='keynes'&&ip.length>0){
+    hlHTML=`<div class="panel-section">
+      <div class="panel-label">${T('incompLabel')}</div>
+      <button class="btn active-red" onclick="randomHL()">${T('randomBtn')}</button>
+      <div id="hlInfo"></div>
+    </div>`;
+  }
+
+  const isAnim=animating;
+  document.getElementById('panel').innerHTML=`
+    <div class="panel-section">
+      <div class="panel-label">${T('viewLabel')}</div>
+      <button class="btn ${viewMode==='keynes3d'&&!isAnim?'active':''}" onclick="animateToView('keynes3d')" ${isAnim?'disabled':''}>
+        ${T('keynes3d')}<div class="btn-desc">${T('keynes3dDesc')}</div></button>
+      <button class="btn ${viewMode==='laplace'&&!isAnim?'active':''}" onclick="animateToView('laplace')" ${isAnim?'disabled':''}>
+        ${T('laplace')}<div class="btn-desc">${T('laplaceDesc')}</div></button>
+      <button class="btn ${viewMode==='hasse'&&!isAnim?'active':''}" onclick="animateToView('hasse')" ${isAnim?'disabled':''}>
+        ${T('hasse')}<div class="btn-desc">${T('hasseDesc')}</div></button>
+      <button class="btn ${viewMode==='kyburg'&&!isAnim?'active':''}" onclick="animateToView('kyburg')" ${isAnim?'disabled':''}>
+        ${T('kyburg')}<div class="btn-desc">${T('kyburgDesc')}</div></button>
+    </div>
+    <div class="panel-section">
+      <div class="panel-label">${T('modelLabel')}</div>
+      <button class="btn ${modelType==='keynes'?'active-purple':''}" onclick="setModel('keynes')" ${isAnim?'disabled':''}>
+        ${T('keynesimp')}<div class="btn-desc">${T('keynesimpDesc')}</div></button>
+      <button class="btn ${modelType==='laplace'?'active-purple':''}" onclick="setModel('laplace')" ${isAnim?'disabled':''}>
+        ${T('laplacep')}<div class="btn-desc">${T('laplacepDesc')}</div></button>
+    </div>
+    <div class="panel-section">
+      <div class="panel-label">${T('dispLabel')}</div>
+      <label class="chk"><input type="checkbox" ${showEdges?'checked':''} onchange="toggleEdges(this.checked)"> ${T('edgeChk')}</label>
+      <label class="chk"><input type="checkbox" ${showShadows?'checked':''} onchange="showShadows=this.checked"> ${T('shadowChk')}</label>
+      <label class="chk"><input type="checkbox" ${showProjLines?'checked':''} onchange="showProjLines=this.checked"> ${T('projLineChk')}</label>
+      <label class="chk"><input type="checkbox" ${autoRotate?'checked':''} onchange="autoRotate=this.checked"> ${T('rotateChk')}</label>
+      <div class="shadow-legend">${T('shadowLegend')}</div>
+    </div>
+    <div class="panel-section">
+      <div class="panel-label">${T('recLabel')}</div>
+      ${isRecording
+        ? `<button class="btn rec-btn recording" onclick="stopRecording()">${T('recBtnStop')}</button>`
+        : `<button class="btn rec-btn" onclick="startRecording()" ${isAnim||demoRunning?'disabled':''}>${T('recBtn')}</button>`
+      }
+    </div>
+    ${hlHTML}
+    <div class="panel-section">
+      <div class="stats">
+        <div class="stat-card"><div class="stat-label">${T('propCount')}</div><div class="stat-val">${props.length}</div></div>
+        <div class="stat-card"><div class="stat-label" style="color:#4CAF50">${T('comparable')}</div>
+          <div class="stat-val" style="color:#4CAF50">${compCnt}<span class="stat-sub">(${(compCnt/total*100).toFixed(1)}%)</span></div></div>
+        <div class="stat-card"><div class="stat-label" style="color:#FF5722">${T('incomparable')}</div>
+          <div class="stat-val" style="color:#FF5722">${incompCnt}<span class="stat-sub">(${(incompCnt/total*100).toFixed(1)}%)</span></div></div>
+      </div>
+    </div>
+    <div class="panel-section" style="border-top:1px solid rgba(255,255,255,.08);padding-top:12px;">
+      <div class="panel-label">${T('refLabel')}</div>
+      <div style="font-size:10px;line-height:1.7;opacity:.6">
+        Keynes, J.M. (1921) <em>A Treatise on Probability</em>, Ch. XII<br>
+        Kyburg, H.E. (2000) "Interval-valued probabilities"<br>
+        Walley, P. (1991) <em>Statistical Reasoning with Imprecise Probabilities</em><br>
+        Brady, M. (2004) <em>J.M. Keynes' Theory of Decision Making</em>
+      </div>
+    </div>
+  `;
+  updateInfoBox();
+  updateHLInfo();
+}
+
+function updateInfoBox(){
+  const v=animating?animTo:viewMode;
+  document.getElementById('infoBox').innerHTML=T('info_'+v)||'';
+}
+function updateHLInfo(){
+  const el=document.getElementById('hlInfo');
+  if(!el||!highlightPair)return;
+  const a=props[highlightPair[0]],b=props[highlightPair[1]];
+  el.innerHTML=`<div class="hl-box">
+    <div class="hl-title">${a.name} ↔ ${b.name}</div>
+    <div style="margin-top:4px;opacity:.8">[${a.lower.toFixed(3)}, ${a.upper.toFixed(3)}]<br>[${b.lower.toFixed(3)}, ${b.upper.toFixed(3)}]</div>
+    <div style="margin-top:4px;color:#FF5722">${T('intervalOverlap')}</div>
+  </div>`;
+}
+
+// ============================================================
+// Actions
+// ============================================================
+window.animateToView=animateToView;
+window.setModel=function(m){
+  if(animating)return;
+  modelType=m;
+  props=genProps(m==='laplace');
+  viewMode=m==='laplace'?'laplace':'keynes3d';
+  highlightPair=null;
+  createNodeMeshes();
+  initPositions();
+  rebuildEdges();
+  renderUI();
+};
+window.toggleEdges=function(v){showEdges=v;rebuildEdges();};
+window.randomHL=function(){
+  const ip=getIncompPairs();
+  if(ip.length===0)return;
+  highlightPair=ip[Math.floor(Math.random()*ip.length)];
+  rebuildEdges(); updateHLInfo();
+};
+window.toggleLang=toggleLang;
+
+// ============================================================
+// Recording & Auto-Demo
+// ============================================================
+let isRecording=false, mediaRecorder=null, recordedChunks=[];
+let demoRunning=false, demoAbort=false;
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+async function waitForAnimDone(){
+  while(animating) await sleep(50);
+}
+
+async function runAutoDemo(){
+  if(demoRunning)return;
+  demoRunning=true; demoAbort=false;
+  const overlay=document.getElementById('recOverlay');
+  const stepEl=document.getElementById('recStep');
+  const timerEl=document.getElementById('recTimer');
+  overlay.style.display='block';
+
+  // Timer
+  const startT=performance.now();
+  const timerInterval=setInterval(()=>{
+    const s=Math.floor((performance.now()-startT)/1000);
+    timerEl.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  },500);
+
+  // Ensure we start from 3D
+  if(viewMode!=='keynes3d'){animateToView('keynes3d');await waitForAnimDone();}
+
+  // Step 1: 3D rotation (3 seconds)
+  stepEl.textContent=T('recStep1');
+  autoRotate=true;
+  await sleep(3000);
+  if(demoAbort){cleanup();return;}
+
+  // Step 2: → Fig 1 (Laplace)
+  stepEl.textContent=T('recStep2');
+  autoRotate=false;
+  animateToView('laplace');
+  await waitForAnimDone();
+  await sleep(2000);
+  if(demoAbort){cleanup();return;}
+
+  // Step 3: back to 3D
+  stepEl.textContent=T('recStep3');
+  animateToView('keynes3d');
+  await waitForAnimDone();
+  autoRotate=true;
+  await sleep(1500);
+  if(demoAbort){cleanup();return;}
+
+  // Step 4: → Fig 2 (Hasse)
+  stepEl.textContent=T('recStep4');
+  autoRotate=false;
+  animateToView('hasse');
+  await waitForAnimDone();
+  await sleep(2000);
+  if(demoAbort){cleanup();return;}
+
+  // Step 5: back to 3D
+  stepEl.textContent=T('recStep5');
+  animateToView('keynes3d');
+  await waitForAnimDone();
+  autoRotate=true;
+  await sleep(1500);
+  if(demoAbort){cleanup();return;}
+
+  // Step 6: → Fig 3 (Kyburg)
+  stepEl.textContent=T('recStep6');
+  autoRotate=false;
+  animateToView('kyburg');
+  await waitForAnimDone();
+  await sleep(2000);
+  if(demoAbort){cleanup();return;}
+
+  // Step 7: back to 3D
+  stepEl.textContent=T('recStep7');
+  animateToView('keynes3d');
+  await waitForAnimDone();
+  autoRotate=true;
+  await sleep(2000);
+
+  cleanup();
+
+  function cleanup(){
+    clearInterval(timerInterval);
+    overlay.style.display='none';
+    demoRunning=false;
+    if(isRecording) stopRecording();
+    renderUI();
+  }
+}
+
+function startRecording(){
+  // Ensure canvas renders at good resolution
+  const stream=canvas.captureStream(30); // 30 fps
+  recordedChunks=[];
+
+  // Try VP9 first (better quality), fall back to VP8
+  const mimeTypes=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  let mime=mimeTypes.find(m=>MediaRecorder.isTypeSupported(m))||'video/webm';
+
+  mediaRecorder=new MediaRecorder(stream,{mimeType:mime, videoBitsPerSecond:5000000});
+  mediaRecorder.ondataavailable=e=>{if(e.data.size>0)recordedChunks.push(e.data);};
+  mediaRecorder.onstop=()=>{
+    const blob=new Blob(recordedChunks,{type:'video/webm'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download='keynes_axiom_3d_demo.webm';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},100);
+  };
+
+  mediaRecorder.start();
+  isRecording=true;
+  renderUI();
+
+  // Auto-start demo
+  runAutoDemo();
+}
+
+function stopRecording(){
+  if(mediaRecorder&&mediaRecorder.state!=='inactive'){
+    mediaRecorder.stop();
+  }
+  isRecording=false;
+  demoAbort=true;
+  renderUI();
+}
+
+window.startRecording=startRecording;
+window.stopRecording=stopRecording;
+
+// ============================================================
+// Init
+// ============================================================
+document.getElementById('hypoBox').innerHTML=T('hypo');
+createNodeMeshes();
+initPositions();
+buildDecorations();
+rebuildEdges();
+renderUI();
+animate();
+</script>
+</body>
+</html>
